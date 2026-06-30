@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machine Password Generator</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-page:    #0d1117;
+    --bg-card:    #161b22;
+    --bg-input:   #0d1117;
+    --border:     #30363d;
+    --border-hover: #484f58;
+    --text-1:     #e6edf3;
+    --text-2:     #8b949e;
+    --text-3:     #484f58;
+    --accent:     #388bfd;
+    --green:      #238636;
+    --green-h:    #2ea043;
+    --green-b:    #2ea043;
+    --result-bg:  #0d1117;
+    --dev-bg:     #1c2128;
+    --toggle-bg:  #21262d;
+    --toggle-active: #388bfd;
+  }
+  [data-theme="light"] {
+    --bg-page:    #f0f2f5;
+    --bg-card:    #ffffff;
+    --bg-input:   #f6f8fa;
+    --border:     #d0d7de;
+    --border-hover: #afb8c1;
+    --text-1:     #1f2328;
+    --text-2:     #57606a;
+    --text-3:     #afb8c1;
+    --accent:     #0969da;
+    --green:      #1a7f37;
+    --green-h:    #1f8f3e;
+    --green-b:    #2da44e;
+    --result-bg:  #f6f8fa;
+    --dev-bg:     #f0f2f5;
+    --toggle-bg:  #e8eaed;
+    --toggle-active: #0969da;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg-page);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    gap: 14px;
+    transition: background 0.2s;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Language toggle */
+  .lang-toggle {
+    display: flex;
+    background: var(--toggle-bg);
+    border-radius: 20px;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--border);
+  }
+  .lang-toggle button {
+    padding: 4px 12px;
+    border-radius: 16px;
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .lang-toggle button.active {
+    background: var(--toggle-active);
+    color: #fff;
+  }
+
+  /* Theme toggle */
+  .theme-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--toggle-bg);
+    color: var(--text-2);
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .theme-btn:hover { border-color: var(--border-hover); color: var(--text-1); }
+
+  /* ── Main card ── */
+  .main-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px 36px 28px;
+    width: 100%;
+    max-width: 380px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .app-header { text-align: center; margin-bottom: 20px; }
+  .app-icon   { font-size: 36px; line-height: 1; margin-bottom: 8px; }
+  .app-title  { color: var(--text-1); font-size: 18px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .app-subtitle { color: var(--text-2); font-size: 12px; }
+
+  .field-label {
+    display: block;
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .date-row { display: flex; gap: 8px; }
+  .date-col { display: flex; flex-direction: column; gap: 4px; }
+  .date-col:nth-child(1) { flex: 0.8; }
+  .date-col:nth-child(2) { flex: 1.6; }
+  .date-col:nth-child(3) { flex: 1.2; }
+  .date-col .sub-label {
+    text-align: center;
+    color: var(--text-3);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .date-row select {
+    width: 100%;
+    padding: 11px 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-1);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    text-align: center;
+    transition: border-color 0.15s, background 0.2s;
+  }
+  .date-row select:focus { border-color: var(--accent); }
+  .date-row select:hover { border-color: var(--border-hover); }
+  .date-row select option { background: var(--bg-card); }
+
+  .btn-generate {
+    margin-top: 16px;
+    width: 100%;
+    padding: 12px;
+    background: var(--green);
+    border: 1px solid var(--green-b);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-generate:hover  { background: var(--green-h); }
+  .btn-generate:active { transform: scale(0.98); }
+
+  .result-box {
+    margin-top: 20px;
+    background: var(--result-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    display: none;
+    transition: background 0.2s;
+  }
+  .result-label {
+    color: var(--text-2);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  .password-text {
+    color: var(--accent);
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: 10px;
+    font-family: 'Courier New', monospace;
+    line-height: 1;
+  }
+  .btn-copy {
+    margin-top: 14px;
+    padding: 7px 20px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-2);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-copy:hover { border-color: var(--border-hover); color: var(--text-1); }
+  .result-actions { display: flex; gap: 8px; justify-content: center; }
+  .result-actions .btn-copy { margin-top: 14px; flex: 1; max-width: 130px; }
+  .copied-msg { color: #3fb950; font-size: 12px; margin-top: 8px; height: 16px; }
+
+  /* ── Author card ── */
+  .author-card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .dev-label {
+    background: var(--dev-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 16px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-2);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+  .author-body { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+  .author-photo {
+    width: 52px; height: 52px; border-radius: 50%;
+    object-fit: cover; border: 2px solid var(--border); flex-shrink: 0;
+  }
+  .author-info { flex: 1; min-width: 0; }
+  .author-name { color: var(--text-1); font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .author-role { color: var(--text-2); font-size: 11px; margin-bottom: 10px; }
+  .contact-links { display: flex; gap: 8px; }
+  .contact-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 6px; font-size: 11px;
+    font-weight: 600; text-decoration: none; transition: opacity 0.15s;
+    border: none; line-height: 1;
+  }
+  .contact-btn:hover { opacity: 0.82; }
+  .contact-btn svg { width: 13px; height: 13px; flex-shrink: 0; fill: #fff; }
+  .btn-fb { background: #1877f2; color: #fff; }
+  .btn-wa { background: #25d366; color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- Top controls -->
+<div class="topbar">
+  <div class="lang-toggle">
+    <button id="btnEn" class="active" onclick="setLang('en')">EN</button>
+    <button id="btnBn" onclick="setLang('bn')">বাং</button>
+  </div>
+  <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+</div>
+
+<!-- Main Card -->
+<div class="main-card">
+  <div class="app-header">
+    <div class="app-icon">🔐</div>
+    <div class="app-title">Machine Password</div>
+    <div class="app-subtitle" id="subtitle">Enter a date to get the password</div>
+  </div>
+
+  <div id="formSection">
+  <label class="field-label" id="lblDate">Select Date</label>
+  <div class="date-row">
+    <div class="date-col">
+      <select id="selDay"></select>
+      <span class="sub-label" id="lblDay">Day</span>
+    </div>
+    <div class="date-col">
+      <select id="selMonth"></select>
+      <span class="sub-label" id="lblMonth">Month</span>
+    </div>
+    <div class="date-col">
+      <select id="selYear"></select>
+      <span class="sub-label" id="lblYear">Year</span>
+    </div>
+  </div>
+
+  <button class="btn-generate" id="btnGenerate" onclick="generate()">Get Password</button>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <div class="result-label">Password</div>
+    <div class="password-text" id="pwDisplay"></div>
+    <div class="result-actions">
+      <button class="btn-copy" id="btnCopy" onclick="copyPass()">📋 Copy</button>
+      <button class="btn-copy" id="btnBack" onclick="goBack()">← Back</button>
+    </div>
+    <div class="copied-msg" id="copiedMsg"></div>
+  </div>
+</div>
+
+<!-- Author Card -->
+<div class="author-card">
+  <div class="dev-label" id="devLabel">Developed by</div>
+  <div class="author-body">
+    <img class="author-photo" src="data:image/jpeg;base64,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" alt="Kazi Rakibul Islam">
+    <div class="author-info">
+      <div class="author-name">Kazi Rakibul Islam</div>
+      <div class="author-role">Electrical and Electronic Engineer</div>
+      <div class="contact-links">
+        <a class="contact-btn btn-fb" href="https://www.facebook.com/kazirakibulislam01" target="_blank">
+          <svg viewBox="0 0 24 24"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg>
+          Facebook
+        </a>
+        <a class="contact-btn btn-wa" href="https://wa.me/8801930336980" target="_blank">
+          <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a13 13 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
+          WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── i18n ──
+  const T = {
+    en: {
+      subtitle: 'Enter a date to get the password',
+      lblDate:  'Select Date',
+      lblDay:   'Day', lblMonth: 'Month', lblYear: 'Year',
+      btnGen:   'Get Password',
+      btnCopy:  '📋 Copy',
+      btnBack:  '← Back',
+      copied:   '✔ Copied!',
+      devLabel: 'Developed by',
+      months:   ['January','February','March','April','May','June',
+                 'July','August','September','October','November','December'],
+    },
+    bn: {
+      subtitle: 'তারিখ দিন, পাসওয়ার্ড নিন',
+      lblDate:  'তারিখ নির্বাচন করুন',
+      lblDay:   'দিন', lblMonth: 'মাস', lblYear: 'বছর',
+      btnGen:   'পাসওয়ার্ড বের করুন',
+      btnCopy:  '📋 কপি করুন',
+      btnBack:  '← পেছনে',
+      copied:   '✔ কপি হয়েছে!',
+      devLabel: 'তৈরি করেছেন',
+      months:   ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন',
+                 'জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'],
+    }
+  };
+
+  let currentLang = 'en';
+  const now = new Date();
+  const selDay   = document.getElementById('selDay');
+  const selMonth = document.getElementById('selMonth');
+  const selYear  = document.getElementById('selYear');
+
+  function buildDropdowns(lang) {
+    const t = T[lang];
+    const savedDay   = selDay.value   || now.getDate();
+    const savedMonth = selMonth.value || (now.getMonth() + 1);
+    const savedYear  = selYear.value  || now.getFullYear();
+
+    // Days
+    selDay.innerHTML = '';
+    for (let d = 1; d <= 31; d++) {
+      const o = new Option(d, d);
+      if (d == savedDay) o.selected = true;
+      selDay.add(o);
+    }
+
+    // Months
+    selMonth.innerHTML = '';
+    t.months.forEach((mn, i) => {
+      const o = new Option(mn, i + 1);
+      if ((i + 1) == savedMonth) o.selected = true;
+      selMonth.add(o);
+    });
+
+    // Years
+    selYear.innerHTML = '';
+    for (let y = 2000; y <= 2100; y++) {
+      const o = new Option(y, y);
+      if (y == savedYear) o.selected = true;
+      selYear.add(o);
+    }
+  }
+
+  function applyLang(lang) {
+    const t = T[lang];
+    document.getElementById('subtitle').textContent   = t.subtitle;
+    document.getElementById('lblDate').textContent    = t.lblDate;
+    document.getElementById('lblDay').textContent     = t.lblDay;
+    document.getElementById('lblMonth').textContent   = t.lblMonth;
+    document.getElementById('lblYear').textContent    = t.lblYear;
+    document.getElementById('btnGenerate').textContent = t.btnGen;
+    document.getElementById('btnCopy').textContent    = t.btnCopy;
+    document.getElementById('btnBack').textContent    = t.btnBack;
+    document.getElementById('devLabel').textContent   = t.devLabel;
+    document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+    document.getElementById('btnBn').classList.toggle('active', lang === 'bn');
+    buildDropdowns(lang);
+  }
+
+  function setLang(lang) {
+    currentLang = lang;
+    applyLang(lang);
+  }
+
+  // ── Theme ──
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.dataset.theme === 'dark';
+    html.dataset.theme = isDark ? 'light' : 'dark';
+    document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+  }
+
+  // ── Password ──
+  function toBase5Decimal(n) {
+    if (n === 0) return 0;
+    let digits = [];
+    while (n > 0) { digits.unshift(n % 5); n = Math.floor(n / 5); }
+    let result = 0;
+    for (let digit of digits) result = result * 10 + digit;
+    if (result >= 10000) result -= 10000;
+    return result;
+  }
+
+  function generate() {
+    const d = parseInt(selDay.value);
+    const m = parseInt(selMonth.value);
+    const y = parseInt(selYear.value);
+    const pw = toBase5Decimal((d + m + y - 2000) * 13);
+    document.getElementById('pwDisplay').textContent = pw;
+    document.getElementById('formSection').style.display = 'none';
+    document.getElementById('resultBox').style.display = 'block';
+    document.getElementById('copiedMsg').textContent = '';
+  }
+
+  function goBack() {
+    document.getElementById('resultBox').style.display = 'none';
+    document.getElementById('formSection').style.display = 'block';
+  }
+
+  function copyPass() {
+    const pw = document.getElementById('pwDisplay').textContent;
+    navigator.clipboard.writeText(pw).then(() => {
+      const msg = document.getElementById('copiedMsg');
+      msg.textContent = T[currentLang].copied;
+      setTimeout(() => msg.textContent = '', 2000);
+    });
+  }
+
+  // Init
+  applyLang('en');  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js');
+  }
+</script>
+</body>
+</html>
